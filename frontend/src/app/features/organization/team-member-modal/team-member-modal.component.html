@@ -1,0 +1,73 @@
+<div class="modal-overlay" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Gestion des membres – {{ team()?.name || '...' }}</h3>
+      <button class="btn-close" (click)="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      @if (loading()) {
+        <app-loading-spinner />
+      } @else {
+        <!-- Section Manager -->
+        <div class="manager-section">
+          <span class="label">Manager :</span>
+          <span class="manager-name">{{ getManagerName() }}</span>
+          <button class="btn btn-sm btn-outline" (click)="showManagerSelect.set(!showManagerSelect())">Changer</button>
+          @if (showManagerSelect()) {
+            <div class="manager-select">
+              <select [(ngModel)]="selectedManagerId">
+                <option value="">Aucun</option>
+                @for (user of getAvailableManagers(); track user.id) {
+                  <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
+                }
+              </select>
+              <button class="btn btn-sm btn-primary" (click)="updateManager()">Appliquer</button>
+              <button class="btn btn-sm btn-secondary" (click)="showManagerSelect.set(false)">Annuler</button>
+            </div>
+          }
+        </div>
+
+        <!-- Liste des membres -->
+        <div class="member-list">
+          <h4>Membres ({{ getMemberIds().length }})</h4>
+          @if (getMemberIds().length === 0) {
+            <p class="empty">Aucun membre.</p>
+          } @else {
+            @for (user of allUsers(); track user.id) {
+              @if (isMember(user.id)) {
+                <div class="member-item">
+                  <span>{{ user.firstName }} {{ user.lastName }}</span>
+                  <button class="btn btn-sm btn-danger" (click)="removeMember(user.id)">Retirer</button>
+                </div>
+              }
+            }
+          }
+        </div>
+
+        <!-- Ajouter un membre -->
+        <div class="add-member">
+          <h4>Ajouter un membre</h4>
+          <div class="add-form">
+            <select [(ngModel)]="selectedUserId">
+              <option value="">Sélectionnez un utilisateur</option>
+              @for (user of getAvailableMembers(); track user.id) {
+                <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
+              }
+            </select>
+            <button class="btn btn-primary btn-sm" (click)="addMember()" [disabled]="!selectedUserId()">Ajouter</button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modale de confirmation -->
+@if (showConfirm()) {
+  <app-confirm-modal
+    [message]="'Voulez-vous vraiment retirer ce membre de l\'équipe ?'"
+    (confirm)="confirmRemove()"
+    (cancel)="showConfirm.set(false); confirmAction.set(null)"
+  />
+}

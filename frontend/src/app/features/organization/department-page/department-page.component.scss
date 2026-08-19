@@ -1,0 +1,27 @@
+.org-container { padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+
+.btn {
+  padding: 0.5rem 1rem; border: none; border-radius: 6px; font-weight: 500; cursor: pointer;
+  &-primary { background: #2563eb; color: #fff; &:hover { background: #1d4ed8; } }
+  &-success { background: #16a34a; color: #fff; &:hover { background: #15803d; } }
+  &-secondary { background: #e5e7eb; color: #1a202c; &:hover { background: #d1d5db; } }
+  &-outline { background: transparent; border: 1px solid #2563eb; color: #2563eb; &:hover { background: #eff6ff; } }
+  &-sm { padding: 0.25rem 0.75rem; font-size: 0.8rem; }
+}
+.btn-icon { background: none; border: none; cursor: pointer; padding: 4px 6px; font-size: 1rem; border-radius: 4px; &:hover { background: #f3f4f6; } }
+
+.form-card { background: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 1.5rem; }
+.form-group { margin-bottom: 1rem; label { display: block; font-weight: 500; margin-bottom: 0.25rem; } input { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; } }
+.form-actions { display: flex; gap: 0.75rem; justify-content: flex-end; }
+
+.dept-description { padding: 8px 14px; background: #f9fafb; border-radius: 6px; margin: 8px 0; font-size: 0.9rem; color: #4b5563; border-left: 3px solid #2563eb; }
+
+.team-list { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.team-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #f9fafb; border-radius: 6px; border: 1px solid #f3f4f6; &:hover { background: #f3f4f6; } }
+.team-info { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.team-name { font-weight: 500; color: #1a202c; }
+.team-manager, .team-members { font-size: 0.85rem; color: #6b7280; }
+.team-actions { display: flex; gap: 6px; }
+
+.loading, .empty-state { text-align: center; padding: 2rem; color: #6b7280; }

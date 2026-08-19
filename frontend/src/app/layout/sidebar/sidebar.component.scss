@@ -1,0 +1,157 @@
+.sidebar-nav {
+  width: 250px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.85rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  gap: 1.25rem;
+  user-select: none;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nav-group-bottom {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.nav-section-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+
+.nav-header-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  color: #334155;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.15s ease-in-out;
+
+  .nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    transition: color 0.15s;
+  }
+
+  &:hover {
+    background: #f8fafc;
+    color: #1a3c7a;
+
+    .nav-icon {
+      color: #1a3c7a;
+    }
+  }
+
+  &.active {
+    background: #eff6ff;
+    color: #1a3c7a;
+
+    .nav-icon {
+      color: #1a3c7a;
+    }
+  }
+}
+
+.sub-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-left: 1.5rem;
+  margin-top: 0.25rem;
+  border-left: 2px solid #f1f5f9;
+  margin-left: 1.25rem;
+}
+
+.sub-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.825rem;
+  color: #64748b;
+  text-decoration: none;
+  font-weight: 500;
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+
+  .sub-icon {
+    color: #94a3b8;
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+
+  .dot-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  &:hover {
+    background: #f8fafc;
+    color: #1e293b;
+
+    .dot-indicator {
+      background: #1a3c7a;
+      transform: scale(1.2);
+    }
+
+    .sub-icon {
+      color: #1a3c7a;
+    }
+  }
+
+  &.active {
+    background: #eff6ff;
+    color: #1a3c7a;
+    font-weight: 600;
+
+    .dot-indicator {
+      background: #1a3c7a;
+    }
+
+    .sub-icon {
+      color: #1a3c7a;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar-nav {
+    width: 70px;
+    padding: 0.75rem 0.5rem;
+
+    .nav-title,
+    .sub-nav-list,
+    .nav-section-label {
+      display: none;
+    }
+
+    .nav-header-link {
+      justify-content: center;
+      padding: 0.65rem;
+    }
+  }
+}

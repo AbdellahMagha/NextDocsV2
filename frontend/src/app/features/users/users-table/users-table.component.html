@@ -1,0 +1,64 @@
+<table>
+  <thead>
+    <tr>
+      <th (click)="onSort('firstName')" class="sortable">
+        Nom @if (sortBy() === 'firstName') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+      </th>
+      <th (click)="onSort('email')" class="sortable">
+        Email @if (sortBy() === 'email') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+      </th>
+      <th (click)="onSort('role')" class="sortable">
+        Rôle @if (sortBy() === 'role') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+      </th>
+      <th>Département</th>
+      <th>Équipe</th>
+      <th>Statut</th>
+      <th (click)="onSort('createdAt')" class="sortable">
+        Date de création @if (sortBy() === 'createdAt') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+      </th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    @if (users().length === 0 && !loading()) {
+      <tr><td colspan="8" class="empty-state">Aucun utilisateur trouvé.</td></tr>
+    } @else {
+      @for (user of users(); track user.id) {
+        <tr>
+          <td>{{ user.firstName }} {{ user.lastName }}</td>
+          <td>{{ user.email }}</td>
+          <td><span class="badge" [class]="getRoleBadgeClass(user.role)">{{ user.role }}</span></td>
+          <td>
+            @if (user.departmentId) {
+              <a class="filter-link" (click)="filterByDepartment.emit(user.departmentId)">{{ user.departmentName || '-' }}</a>
+            } @else {
+              <span>-</span>
+            }
+          </td>
+          <td>
+            @if (user.teamId) {
+              <a class="filter-link" (click)="filterByTeam.emit(user.teamId)">{{ user.teamName || '-' }}</a>
+            } @else {
+              <span>-</span>
+            }
+          </td>
+          <td><span class="badge" [class]="getStatusBadgeClass(user.status)">{{ user.status }}</span></td>
+          <td>{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+          <td class="actions-cell">
+            <div class="dropdown-container" (click)="$event.stopPropagation()">
+              <!-- Le bouton '?' demandé -->
+              <button class="more-btn" (click)="toggleDropdown(user.id)">?</button>
+
+              <!-- Le menu déroulant -->
+              @if (openDropdownId() === user.id) {
+                <div class="dropdown-menu">
+                  <button class="dropdown-item delete-item" (click)="onDeleteClick(user.id)">Supprimer</button>
+                </div>
+              }
+            </div>
+          </td>
+        </tr>
+      }
+    }
+  </tbody>
+</table>

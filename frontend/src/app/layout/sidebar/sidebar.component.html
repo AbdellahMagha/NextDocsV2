@@ -1,0 +1,172 @@
+<nav class="sidebar-nav">
+  <!-- SECTION 1 : DASHBOARD -->
+  <div class="nav-group">
+    <a [routerLink]="getDashboardLink()" class="nav-header-link" [class.active]="isDashboardActive()">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+      </div>
+      <span class="nav-title">Tableau de bord</span>
+    </a>
+
+    <!-- Sous-sections du Dashboard (avec smooth scroll) -->
+    <div class="sub-nav-list">
+      <!-- Admin Sub-sections -->
+      @if (currentRole() === 'ADMIN') {
+        <a href="#section-info" class="sub-nav-item" (click)="scrollToSection('section-info', $event)">
+          <span class="dot-indicator"></span>
+          <span>Vos informations</span>
+        </a>
+        <a href="#section-users" class="sub-nav-item" (click)="scrollToSection('section-users', $event)">
+          <span class="dot-indicator"></span>
+          <span>Utilisateurs</span>
+        </a>
+        <a href="#section-org" class="sub-nav-item" (click)="scrollToSection('section-org', $event)">
+          <span class="dot-indicator"></span>
+          <span>Organisation</span>
+        </a>
+        <a href="#section-docs" class="sub-nav-item" (click)="scrollToSection('section-docs', $event)">
+          <span class="dot-indicator"></span>
+          <span>Documents</span>
+        </a>
+      }
+
+      <!-- Manager Sub-sections -->
+      @if (currentRole() === 'MANAGER') {
+        <a href="#section-info" class="sub-nav-item" (click)="scrollToSection('section-info', $event)">
+          <span class="dot-indicator"></span>
+          <span>Vos informations</span>
+        </a>
+        <a href="#section-team" class="sub-nav-item" (click)="scrollToSection('section-team', $event)">
+          <span class="dot-indicator"></span>
+          <span>Mon équipe</span>
+        </a>
+        <a href="#section-docs" class="sub-nav-item" (click)="scrollToSection('section-docs', $event)">
+          <span class="dot-indicator"></span>
+          <span>Documents de l'équipe</span>
+        </a>
+      }
+
+      <!-- Employé Sub-sections -->
+      @if (currentRole() === 'EMPLOYEE') {
+        <a href="#section-info" class="sub-nav-item" (click)="scrollToSection('section-info', $event)">
+          <span class="dot-indicator"></span>
+          <span>Vos informations</span>
+        </a>
+        <a href="#section-activity" class="sub-nav-item" (click)="scrollToSection('section-activity', $event)">
+          <span class="dot-indicator"></span>
+          <span>Mon activité</span>
+        </a>
+      }
+    </div>
+  </div>
+
+  <!-- SECTION 2 : DOCUMENTS -->
+  <div class="nav-group">
+    <a routerLink="/documents" class="nav-header-link" [class.active]="isDocumentsActive() && !currentDocView()">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+        </svg>
+      </div>
+      <span class="nav-title">Documents</span>
+    </a>
+
+    <div class="sub-nav-list">
+      <!-- Mon espace (Employé & Manager) -->
+      @if (currentRole() !== 'ADMIN') {
+        <a [routerLink]="['/documents']" [queryParams]="{ view: 'personal' }" class="sub-nav-item" [class.active]="isDocumentsActive() && currentDocView() === 'personal'">
+          <svg class="sub-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Mon espace</span>
+        </a>
+      }
+
+      <!-- Espace de l'équipe (Manager & Admin) -->
+      @if (currentRole() === 'ADMIN' || currentRole() === 'MANAGER') {
+        <a [routerLink]="['/documents']" [queryParams]="{ view: 'team' }" class="sub-nav-item" [class.active]="isDocumentsActive() && currentDocView() === 'team'">
+          <svg class="sub-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <span>{{ currentRole() === 'ADMIN' ? 'Tous les documents' : "Espace de l'équipe" }}</span>
+        </a>
+      }
+
+      <!-- Partagés avec moi (Tous) -->
+      <a [routerLink]="['/documents']" [queryParams]="{ view: 'shared' }" class="sub-nav-item" [class.active]="isDocumentsActive() && currentDocView() === 'shared'">
+        <svg class="sub-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span>Partagés avec moi</span>
+      </a>
+
+      <!-- Favoris (Tous) -->
+      <a [routerLink]="['/documents']" [queryParams]="{ view: 'favorites' }" class="sub-nav-item" [class.active]="isDocumentsActive() && currentDocView() === 'favorites'">
+        <svg class="sub-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Favoris</span>
+      </a>
+
+      <!-- Corbeille (Tous) -->
+      <a [routerLink]="['/documents']" [queryParams]="{ view: 'trash' }" class="sub-nav-item" [class.active]="isDocumentsActive() && currentDocView() === 'trash'">
+        <svg class="sub-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+        <span>Corbeille</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- SECTION 3 : ADMIN SPECIFICS (Si ADMIN) -->
+  @if (currentRole() === 'ADMIN') {
+    <div class="nav-group">
+      <div class="nav-section-label">Administration</div>
+      <a routerLink="/users" class="nav-header-link" [class.active]="isUsersActive()">
+        <div class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+        <span class="nav-title">Utilisateurs</span>
+      </a>
+      <a routerLink="/organization" class="nav-header-link" [class.active]="isOrgActive()">
+        <div class="nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+        </div>
+        <span class="nav-title">Organisation</span>
+      </a>
+    </div>
+  }
+
+  <!-- SECTION 4 : MON PROFIL -->
+  <div class="nav-group nav-group-bottom">
+    <a routerLink="/profile" class="nav-header-link" [class.active]="isProfileActive()">
+      <div class="nav-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <span class="nav-title">Mon Profil</span>
+    </a>
+  </div>
+</nav>

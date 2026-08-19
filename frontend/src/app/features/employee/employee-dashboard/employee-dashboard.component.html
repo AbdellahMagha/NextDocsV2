@@ -1,0 +1,177 @@
+<div class="dashboard-page">
+  <!-- BANNIÈRE : VOS INFORMATIONS -->
+  <section id="section-info" class="banner-card">
+    <div class="banner-avatar">
+      {{ currentUser()?.firstName?.charAt(0) || 'E' }}{{ currentUser()?.lastName?.charAt(0) || '' }}
+    </div>
+    <div class="banner-content">
+      <div class="banner-title">
+        Bonjour, {{ currentUser()?.firstName }} {{ currentUser()?.lastName }}
+      </div>
+      <div class="banner-meta">
+        <span class="role-pill">Employé</span>
+        <span class="meta-separator">•</span>
+        <span>{{ currentUser()?.email }}</span>
+        @if (currentUser()?.teamName) {
+          <span class="meta-separator">•</span>
+          <span>Équipe : {{ currentUser()?.teamName }}</span>
+        }
+        @if (currentUser()?.departmentName) {
+          <span class="meta-separator">•</span>
+          <span>{{ currentUser()?.departmentName }}</span>
+        }
+      </div>
+    </div>
+    <div class="banner-actions">
+      <a routerLink="/profile" class="btn btn-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Mon Profil</span>
+      </a>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement de votre activité...</p>
+    </div>
+  } @else if (errorMsg()) {
+    <div class="error-container">
+      <p>{{ errorMsg() }}</p>
+      <button class="btn btn-primary" (click)="loadData()">Réessayer</button>
+    </div>
+  } @else {
+    <!-- SECTION 1 : MON ACTIVITÉ -->
+    <section id="section-activity" class="dashboard-section">
+      <div class="section-title-row">
+        <div class="section-heading">
+          <svg class="section-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          <div>
+            <h2>Mon activité</h2>
+            <p class="section-subtitle">Documents et espaces récents</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Métriques d'activité -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Documents Favoris</div>
+          <div class="metric-value">{{ favoriteDocuments().length }}</div>
+          <div class="metric-subtext">Accès rapide</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Partagés avec moi</div>
+          <div class="metric-value">{{ sharedDocuments().length }}</div>
+          <div class="metric-subtext">Par des collaborateurs</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Dossiers personnels</div>
+          <div class="metric-value">{{ personalFolders().length }}</div>
+          <div class="metric-subtext">Dans votre espace</div>
+        </div>
+      </div>
+
+      <div class="activity-grid">
+        <!-- Favoris récents -->
+        <div class="content-panel">
+          <div class="panel-header-row">
+            <h3>Mes documents favoris</h3>
+            <a [routerLink]="['/documents']" [queryParams]="{ view: 'favorites' }" class="view-all-link">Voir tout</a>
+          </div>
+          @if (favoriteDocuments().length === 0) {
+            <div class="empty-state">
+              <p>Aucun document dans vos favoris.</p>
+              <a [routerLink]="['/documents']" [queryParams]="{ view: 'personal' }" class="btn btn-outline btn-sm" style="margin-top: 0.5rem;">
+                Parcourir mes documents
+              </a>
+            </div>
+          } @else {
+            <div class="doc-mini-list">
+              @for (doc of favoriteDocuments().slice(0, 4); track doc.id) {
+                <div class="doc-mini-item">
+                  <div class="doc-mini-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                  </div>
+                  <div class="doc-mini-content">
+                    <div class="doc-mini-title">{{ doc.title }}</div>
+                    <div class="doc-mini-meta">{{ formatFileSize(doc.fileSize) }}</div>
+                  </div>
+                  <button class="icon-btn" (click)="downloadDocument(doc, $event)" title="Télécharger">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Partagés avec moi récents -->
+        <div class="content-panel">
+          <div class="panel-header-row">
+            <h3>Partagés avec moi</h3>
+            <a [routerLink]="['/documents']" [queryParams]="{ view: 'shared' }" class="view-all-link">Voir tout</a>
+          </div>
+          @if (sharedDocuments().length === 0) {
+            <div class="empty-state">
+              <p>Aucun document partagé avec vous pour le moment.</p>
+            </div>
+          } @else {
+            <div class="doc-mini-list">
+              @for (doc of sharedDocuments().slice(0, 4); track doc.id) {
+                <div class="doc-mini-item">
+                  <div class="doc-mini-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                  </div>
+                  <div class="doc-mini-content">
+                    <div class="doc-mini-title">{{ doc.title }}</div>
+                    <div class="doc-mini-meta">Par : {{ doc.createdByName }}</div>
+                  </div>
+                  <button class="icon-btn" (click)="downloadDocument(doc, $event)" title="Télécharger">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Information Responsable / Manager -->
+      @if (currentUser()?.managerFirstName) {
+        <div class="content-panel manager-info-panel">
+          <div class="manager-badge-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="manager-details">
+            <div class="manager-label">Votre Manager direct</div>
+            <div class="manager-name">{{ currentUser()?.managerFirstName }} {{ currentUser()?.managerLastName }}</div>
+            <div class="manager-email">{{ currentUser()?.managerEmail }}</div>
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,307 @@
+<div class="profile-container">
+  <!-- En-tête de la page -->
+  <div class="page-header">
+    <div class="header-info">
+      <h1>Mon Profil</h1>
+      <p class="subtitle">Gérez vos informations personnelles et sécurisez votre compte</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="material-icons spinner">refresh</span>
+      <p>Chargement de vos informations...</p>
+    </div>
+  } @else {
+    @if (user(); as u) {
+      <!-- Bannière récapitulative de l'employé -->
+      <div class="profile-hero-card">
+        <div class="user-avatar">
+          {{ getInitials(u.firstName, u.lastName) }}
+        </div>
+        <div class="hero-details">
+          <div class="hero-name-row">
+            <h2>{{ u.firstName }} {{ u.lastName }}</h2>
+            <span class="badge" [ngClass]="'badge-' + u.role.toLowerCase()">{{ u.role }}</span>
+            <span class="badge" [ngClass]="u.status === 'ACTIVE' ? 'badge-active' : 'badge-inactive'">
+              {{ u.status === 'ACTIVE' ? 'Actif' : 'Inactif' }}
+            </span>
+          </div>
+          <p class="hero-email">
+            <span class="material-icons">email</span> {{ u.email }}
+          </p>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <!-- ================= SECTION 1 : COORDONNÉES ================= -->
+        <div class="profile-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="material-icons card-icon">person</span>
+              <div>
+                <h3>Coordonnées & Informations</h3>
+                <p class="card-subtitle">Mettez à jour vos données de contact</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            @if (profileSuccessMsg()) {
+              <div class="alert alert-success">
+                <span class="material-icons">check_circle</span>
+                <span>{{ profileSuccessMsg() }}</span>
+              </div>
+            }
+
+            @if (profileErrorMsg()) {
+              <div class="alert alert-error">
+                <span class="material-icons">error_outline</span>
+                <span>{{ profileErrorMsg() }}</span>
+              </div>
+            }
+
+            <form [formGroup]="profileForm" (ngSubmit)="onSubmitProfile()" novalidate>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="firstName">Prénom <span class="required">*</span></label>
+                  <div class="input-wrapper">
+                    <input
+                      id="firstName"
+                      type="text"
+                      formControlName="firstName"
+                      placeholder="Votre prénom"
+                      [class.is-invalid]="profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched"
+                    />
+                  </div>
+                  @if (profileForm.get('firstName')?.invalid && profileForm.get('firstName')?.touched) {
+                    <small class="field-error">Le prénom est requis (min. 2 caractères).</small>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label for="lastName">Nom <span class="required">*</span></label>
+                  <div class="input-wrapper">
+                    <input
+                      id="lastName"
+                      type="text"
+                      formControlName="lastName"
+                      placeholder="Votre nom"
+                      [class.is-invalid]="profileForm.get('lastName')?.invalid && profileForm.get('lastName')?.touched"
+                    />
+                  </div>
+                  @if (profileForm.get('lastName')?.invalid && profileForm.get('lastName')?.touched) {
+                    <small class="field-error">Le nom est requis (min. 2 caractères).</small>
+                  }
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="phone">Numéro de téléphone</label>
+                  <div class="input-wrapper">
+                    <input
+                      id="phone"
+                      type="tel"
+                      formControlName="phone"
+                      placeholder="Ex: +33 6 12 34 56 78"
+                      [class.is-invalid]="profileForm.get('phone')?.invalid && profileForm.get('phone')?.touched"
+                    />
+                  </div>
+                  @if (profileForm.get('phone')?.invalid && profileForm.get('phone')?.touched) {
+                    <small class="field-error">Format de téléphone invalide.</small>
+                  }
+                </div>
+              </div>
+
+              <!-- Informations d'organisation en lecture seule -->
+              <div class="readonly-section">
+                <h4 class="readonly-title">Informations de structure</h4>
+                <div class="readonly-grid">
+                  <div class="readonly-item">
+                    <span class="readonly-label">Email professionnel</span>
+                    <span class="readonly-value">{{ u.email }}</span>
+                  </div>
+                  <div class="readonly-item">
+                    <span class="readonly-label">Département</span>
+                    <span class="readonly-value">{{ u.departmentName || 'Non assigné' }}</span>
+                  </div>
+                  <div class="readonly-item">
+                    <span class="readonly-label">Équipe</span>
+                    <span class="readonly-value">{{ u.teamName || 'Non assignée' }}</span>
+                  </div>
+                  <div class="readonly-item">
+                    <span class="readonly-label">Manager</span>
+                    <span class="readonly-value">
+                      {{ u.managerFirstName ? (u.managerFirstName + ' ' + u.managerLastName) : 'Non assigné' }}
+                    </span>
+                  </div>
+                  <div class="readonly-item">
+                    <span class="readonly-label">Date d'inscription</span>
+                    <span class="readonly-value">{{ u.createdAt | date:'dd/MM/yyyy' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="resetProfileForm()"
+                  [disabled]="savingProfile() || profileForm.pristine"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  class="btn btn-primary"
+                  [disabled]="profileForm.invalid || savingProfile() || profileForm.pristine"
+                >
+                  @if (savingProfile()) {
+                    <span class="material-icons btn-spinner">refresh</span>
+                    <span>Enregistrement...</span>
+                  } @else {
+                    <span class="material-icons">save</span>
+                    <span>Enregistrer les modifications</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ================= SECTION 2 : MOT DE PASSE ================= -->
+        <div class="profile-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="material-icons card-icon security-icon">lock</span>
+              <div>
+                <h3>Sécurité & Mot de passe</h3>
+                <p class="card-subtitle">Modifiez votre mot de passe d'accès</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            @if (passwordSuccessMsg()) {
+              <div class="alert alert-success">
+                <span class="material-icons">check_circle</span>
+                <span>{{ passwordSuccessMsg() }}</span>
+              </div>
+            }
+
+            @if (passwordErrorMsg()) {
+              <div class="alert alert-error">
+                <span class="material-icons">error_outline</span>
+                <span>{{ passwordErrorMsg() }}</span>
+              </div>
+            }
+
+            <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" novalidate>
+              <!-- Ancien mot de passe -->
+              <div class="form-group">
+                <label for="currentPassword">Mot de passe actuel <span class="required">*</span></label>
+                <div class="input-wrapper password-input-wrapper">
+                  <input
+                    id="currentPassword"
+                    [type]="showCurrentPassword() ? 'text' : 'password'"
+                    formControlName="currentPassword"
+                    placeholder="Saisissez votre mot de passe actuel"
+                    [class.is-invalid]="passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password-btn"
+                    (click)="toggleCurrentPassword()"
+                    tabindex="-1"
+                    [title]="showCurrentPassword() ? 'Masquer' : 'Afficher'"
+                  >
+                    <span class="material-icons">{{ showCurrentPassword() ? 'visibility_off' : 'visibility' }}</span>
+                  </button>
+                </div>
+                @if (passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched) {
+                  <small class="field-error">Le mot de passe actuel est requis.</small>
+                }
+              </div>
+
+              <!-- Nouveau mot de passe -->
+              <div class="form-group">
+                <label for="newPassword">Nouveau mot de passe <span class="required">*</span></label>
+                <div class="input-wrapper password-input-wrapper">
+                  <input
+                    id="newPassword"
+                    [type]="showNewPassword() ? 'text' : 'password'"
+                    formControlName="newPassword"
+                    placeholder="Minimum 8 caractères"
+                    [class.is-invalid]="passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password-btn"
+                    (click)="toggleNewPassword()"
+                    tabindex="-1"
+                    [title]="showNewPassword() ? 'Masquer' : 'Afficher'"
+                  >
+                    <span class="material-icons">{{ showNewPassword() ? 'visibility_off' : 'visibility' }}</span>
+                  </button>
+                </div>
+                @if (passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched) {
+                  <small class="field-error">Le nouveau mot de passe doit comporter au moins 8 caractères.</small>
+                }
+              </div>
+
+              <!-- Confirmation du mot de passe -->
+              <div class="form-group">
+                <label for="confirmPassword">Confirmer le nouveau mot de passe <span class="required">*</span></label>
+                <div class="input-wrapper password-input-wrapper">
+                  <input
+                    id="confirmPassword"
+                    [type]="showConfirmPassword() ? 'text' : 'password'"
+                    formControlName="confirmPassword"
+                    placeholder="Confirmez le nouveau mot de passe"
+                    [class.is-invalid]="(passwordForm.get('confirmPassword')?.invalid || passwordForm.hasError('mismatch')) && passwordForm.get('confirmPassword')?.touched"
+                  />
+                  <button
+                    type="button"
+                    class="toggle-password-btn"
+                    (click)="toggleConfirmPassword()"
+                    tabindex="-1"
+                    [title]="showConfirmPassword() ? 'Masquer' : 'Afficher'"
+                  >
+                    <span class="material-icons">{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</span>
+                  </button>
+                </div>
+                @if (passwordForm.hasError('mismatch') && passwordForm.get('confirmPassword')?.touched) {
+                  <small class="field-error">Les nouveaux mots de passe ne correspondent pas.</small>
+                } @else if (passwordForm.get('confirmPassword')?.invalid && passwordForm.get('confirmPassword')?.touched) {
+                  <small class="field-error">La confirmation est requise.</small>
+                }
+              </div>
+
+              <div class="password-rules">
+                <span class="material-icons rule-icon">info</span>
+                <p>Le mot de passe doit comporter au moins 8 caractères. Utilisez un mélange de lettres, chiffres et symboles pour une meilleure sécurité.</p>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="btn btn-security"
+                  [disabled]="passwordForm.invalid || changingPassword()"
+                >
+                  @if (changingPassword()) {
+                    <span class="material-icons btn-spinner">refresh</span>
+                    <span>Mise à jour...</span>
+                  } @else {
+                    <span class="material-icons">lock_reset</span>
+                    <span>Mettre à jour le mot de passe</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

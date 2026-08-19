@@ -1,0 +1,133 @@
+<div class="auth">
+
+  <!-- LEFT: Brand & visualization -->
+  <aside class="auth__brand" aria-hidden="true">
+
+    <div class="brand__top">
+      <div class="brand__mark">N</div>
+      <span class="brand__name">NextDocs</span>
+    </div>
+
+    <div class="brand__story">
+      <h1>Where enterprise knowledge becomes intelligence.</h1>
+      <p>AI-powered document management, built for teams that run on trust and precision.</p>
+    </div>
+
+    <!-- Abstract network visualization -->
+    <div class="viz">
+      <div class="viz__glow viz__glow--a"></div>
+      <div class="viz__glow viz__glow--b"></div>
+
+      <svg class="viz__graph" viewBox="0 0 480 320" fill="none">
+        <line x1="240" y1="160" x2="90" y2="70" class="viz__line" />
+        <line x1="240" y1="160" x2="380" y2="60" class="viz__line" />
+        <line x1="240" y1="160" x2="100" y2="250" class="viz__line" />
+        <line x1="240" y1="160" x2="390" y2="240" class="viz__line" />
+        <line x1="240" y1="160" x2="240" y2="40" class="viz__line" />
+
+        <circle cx="240" cy="160" r="10" class="viz__node viz__node--core" />
+        <circle cx="90" cy="70" r="5" class="viz__node" />
+        <circle cx="380" cy="60" r="5" class="viz__node" />
+        <circle cx="100" cy="250" r="5" class="viz__node" />
+        <circle cx="390" cy="240" r="5" class="viz__node" />
+        <circle cx="240" cy="40" r="5" class="viz__node" />
+      </svg>
+
+      <div class="viz__chip viz__chip--1">
+        <span class="dot dot--blue"></span> AI Auto-Summary
+      </div>
+      <div class="viz__chip viz__chip--2">
+        <span class="dot dot--green"></span> SOC 2 Type II
+      </div>
+      <div class="viz__chip viz__chip--3">
+        <span class="dot dot--blue"></span> Role-Based Access
+      </div>
+    </div>
+
+    <div class="brand__stats">
+      <div class="stat">
+        <span class="stat__value">12M+</span>
+        <span class="stat__label">Documents indexed</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value">99.99%</span>
+        <span class="stat__label">Uptime SLA</span>
+      </div>
+      <div class="stat">
+        <span class="stat__value">256-bit</span>
+        <span class="stat__label">Encryption at rest</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- RIGHT: Sign in -->
+  <main class="auth__form">
+    <div class="form__inner">
+
+      <div class="form__logo">
+        <div class="brand__mark brand__mark--sm">N</div>
+      </div>
+
+      <h2>Welcome back</h2>
+      <p class="form__subtitle">Sign in to your workspace</p>
+
+      <form (ngSubmit)="login()" #loginForm="ngForm" novalidate>
+
+        <div class="field">
+          <label for="email">Work email</label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            autocomplete="email"
+            [(ngModel)]="request.email"
+            placeholder="you@company.com"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="password-field">
+            <input
+              id="password"
+              [type]="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="current-password"
+              [(ngModel)]="request.password"
+              placeholder="Enter your password"
+              required>
+            <button
+              type="button"
+              class="password-toggle"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+              (click)="showPassword = !showPassword">
+              {{ showPassword ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label class="checkbox">
+            <input type="checkbox" name="remember" [(ngModel)]="rememberMe">
+            <span>Remember me</span>
+          </label>
+          <a href="#" class="forgot-link">Forgot password?</a>
+        </div>
+
+        @if (error) {
+          <p class="error-message" role="alert">{{ error }}</p>
+        }
+
+        <button type="submit" class="submit-btn" [disabled]="loading">
+          {{ loading ? 'Signing in…' : 'Sign in' }}
+        </button>
+
+      </form>
+
+      <p class="form__footer">Protected by enterprise-grade encryption.</p>
+
+    </div>
+  </main>
+
+</div>

@@ -1,0 +1,148 @@
+<div class="users-container">
+  <div class="header">
+    <h2>Gestion des utilisateurs</h2>
+    <button class="btn btn-primary" (click)="showForm.set(!showForm())">+ Ajouter un utilisateur</button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-error">{{ error() }}</div>
+  }
+
+  @if (showForm()) {
+    <div class="form-card">
+      <form [formGroup]="userForm" (ngSubmit)="createUser()">
+        <!-- ... ton formulaire existant ... -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Prénom</label>
+            <input id="firstName" type="text" placeholder="Prénom" formControlName="firstName" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="lastName">Nom</label>
+            <input id="lastName" type="text" placeholder="Nom" formControlName="lastName" class="form-control" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="Email" formControlName="email" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label for="role">Rôle</label>
+            <select id="role" formControlName="role" class="form-control">
+              <option [ngValue]="RoleName.EMPLOYEE">Employé</option>
+              <option [ngValue]="RoleName.MANAGER">Manager</option>
+              <option [ngValue]="RoleName.ADMIN">Administrateur</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success" [disabled]="userForm.invalid || loading()">Créer</button>
+          <button type="button" class="btn btn-secondary" (click)="showForm.set(false)">Annuler</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="toolbar">
+    <div class="search-wrapper">
+      <input type="text" placeholder="Rechercher un utilisateur..." (input)="onSearch($event)" class="search-input" />
+    </div>
+    <div class="info">
+      @if (isSearchActive()) {
+        <span>{{ users().length }} résultat(s) pour "{{ searchKeyword() }}"</span>
+      } @else {
+        <span>{{ totalElements() }} utilisateur(s)</span>
+      }
+      @if (filterDepartment() || filterTeam() || filterStatus()) {
+        <button class="btn btn-sm btn-outline" (click)="clearFilters()">✕ Réinitialiser</button>
+      }
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    @if (loading()) {
+      <app-loading-spinner />
+    } @else {
+      <!-- ✅ Ton tableau original, revenu ici directement -->
+      <table>
+        <thead>
+          <tr>
+            <th (click)="onSort('firstName')" class="sortable">
+              Nom @if (sortBy() === 'firstName') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+            </th>
+            <th (click)="onSort('email')" class="sortable">
+              Email @if (sortBy() === 'email') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+            </th>
+            <th (click)="onSort('role')" class="sortable">
+              Rôle @if (sortBy() === 'role') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+            </th>
+            <th>Département</th>
+            <th>Équipe</th>
+            <th>Statut</th>
+            <th (click)="onSort('createdAt')" class="sortable">
+              Date de création @if (sortBy() === 'createdAt') { <span class="sort-icon">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span> }
+            </th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (users().length === 0 && !loading()) {
+            <tr><td colspan="8" class="empty-state">Aucun utilisateur trouvé.</td></tr>
+          } @else {
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>{{ user.firstName }} {{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td><span class="badge" [class]="getRoleBadgeClass(user.role)">{{ user.role }}</span></td>
+                <td>
+                  @if (user.departmentId) {
+                    <a class="filter-link" (click)="filterByDepartment(user.departmentId)">{{ user.departmentName || '-' }}</a>
+                  } @else {
+                    <span>-</span>
+                  }
+                </td>
+                <td>
+                  @if (user.teamId) {
+                    <a class="filter-link" (click)="filterByTeam(user.teamId)">{{ user.teamName || '-' }}</a>
+                  } @else {
+                    <span>-</span>
+                  }
+                </td>
+                <td><span class="badge" [class]="getStatusBadgeClass(user.status)">{{ user.status }}</span></td>
+                <td>{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
+                <!-- ✅ La colonne Actions avec le menu "?" et le bouton Supprimer -->
+                <td>
+                  <div class="dropdown-container" (click)="$event.stopPropagation()">
+                    <button class="more-btn" (click)="toggleDropdown(user.id)">?</button>
+                    @if (openDropdownId() === user.id) {
+                      <div class="dropdown-menu">
+                        <button class="dropdown-item delete-item" (click)="onDeleteUser(user.id)">Supprimer</button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  @if (!isSearchActive() && totalPages() > 1) {
+    <div class="pagination">
+      <button class="btn btn-secondary" (click)="previousPage()" [disabled]="currentPage() === 0 || loading()">Précédent</button>
+      <span>Page {{ currentPage() + 1 }} / {{ totalPages() }}</span>
+      <button class="btn btn-secondary" (click)="nextPage()" [disabled]="currentPage() === totalPages() - 1 || loading()">Suivant</button>
+    </div>
+  }
+</div>
+
+@if (showConfirmModal()) {
+  <app-confirm-modal
+    [message]="confirmMessage()"
+    (confirm)="confirmActionHandler()"
+    (cancel)="showConfirmModal.set(false); confirmAction.set(null)"
+  />
+}

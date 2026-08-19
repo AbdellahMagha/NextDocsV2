@@ -1,0 +1,226 @@
+<div class="dashboard-page">
+  <!-- BANNIÈRE : VOS INFORMATIONS -->
+  <section id="section-info" class="banner-card">
+    <div class="banner-avatar">
+      {{ currentUser()?.firstName?.charAt(0) || 'A' }}{{ currentUser()?.lastName?.charAt(0) || '' }}
+    </div>
+    <div class="banner-content">
+      <div class="banner-title">
+        Bonjour, {{ currentUser()?.firstName }} {{ currentUser()?.lastName }}
+      </div>
+      <div class="banner-meta">
+        <span class="role-pill">Administrateur</span>
+        <span class="meta-separator">•</span>
+        <span>{{ currentUser()?.email }}</span>
+        @if (currentUser()?.departmentName) {
+          <span class="meta-separator">•</span>
+          <span>{{ currentUser()?.departmentName }}</span>
+        }
+      </div>
+    </div>
+    <div class="banner-actions">
+      <a routerLink="/profile" class="btn btn-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Mon Profil</span>
+      </a>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Chargement des données du tableau de bord...</p>
+    </div>
+  } @else if (errorMsg()) {
+    <div class="error-container">
+      <p>{{ errorMsg() }}</p>
+      <button class="btn btn-primary" (click)="loadData()">Réessayer</button>
+    </div>
+  } @else {
+    <!-- SECTION 1 : UTILISATEURS -->
+    <section id="section-users" class="dashboard-section">
+      <div class="section-title-row">
+        <div class="section-heading">
+          <svg class="section-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <div>
+            <h2>Utilisateurs</h2>
+            <p class="section-subtitle">Vue d'ensemble des comptes de la plateforme</p>
+          </div>
+        </div>
+        <a routerLink="/users" class="btn btn-primary btn-sm">
+          <span>Gérer les utilisateurs</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Métriques Utilisateurs -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Total Utilisateurs</div>
+          <div class="metric-value">{{ users().length }}</div>
+          <div class="metric-subtext">{{ getActiveUsersCount() }} actifs</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Employés</div>
+          <div class="metric-value">{{ getEmployeeCount() }}</div>
+          <div class="metric-subtext">Comptes standards</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Managers</div>
+          <div class="metric-value">{{ getManagerCount() }}</div>
+          <div class="metric-subtext">Responsables d'équipe</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Administrateurs</div>
+          <div class="metric-value">{{ getAdminCount() }}</div>
+          <div class="metric-subtext">Accès complet</div>
+        </div>
+      </div>
+
+      <!-- Tableau récent des utilisateurs -->
+      <div class="content-panel">
+        <div class="panel-header">
+          <h3>Derniers utilisateurs enregistrés</h3>
+        </div>
+        @if (users().length === 0) {
+          <div class="empty-state">
+            <p>Aucun utilisateur enregistré pour le moment.</p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nom & Prénom</th>
+                  <th>Email</th>
+                  <th>Rôle</th>
+                  <th>Statut</th>
+                  <th>Département</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of getRecentUsers(); track user.id) {
+                  <tr>
+                    <td class="font-medium">{{ user.firstName }} {{ user.lastName }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                      <span class="badge" [class.badge-admin]="user.role === 'ADMIN'" [class.badge-manager]="user.role === 'MANAGER'" [class.badge-employee]="user.role === 'EMPLOYEE'">
+                        {{ user.role }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="status-indicator" [class.status-active]="user.status === 'ACTIVE'" [class.status-inactive]="user.status !== 'ACTIVE'">
+                        {{ user.status === 'ACTIVE' ? 'Actif' : 'Inactif' }}
+                      </span>
+                    </td>
+                    <td>{{ user.departmentName || 'Non assigné' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- SECTION 2 : ORGANISATION -->
+    <section id="section-org" class="dashboard-section">
+      <div class="section-title-row">
+        <div class="section-heading">
+          <svg class="section-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <div>
+            <h2>Organisation</h2>
+            <p class="section-subtitle">Structure des départements et équipes</p>
+          </div>
+        </div>
+        <a routerLink="/organization" class="btn btn-primary btn-sm">
+          <span>Gérer l'organisation</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Départements</div>
+          <div class="metric-value">{{ departments().length }}</div>
+          <div class="metric-subtext">Divisions de l'entreprise</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Équipes</div>
+          <div class="metric-value">{{ teams().length }}</div>
+          <div class="metric-subtext">Groupes de travail</div>
+        </div>
+      </div>
+
+      <div class="content-panel">
+        <div class="panel-header">
+          <h3>Liste des départements</h3>
+        </div>
+        @if (departments().length === 0) {
+          <div class="empty-state">
+            <p>Aucun département créé pour le moment.</p>
+          </div>
+        } @else {
+          <div class="department-grid">
+            @for (dept of departments(); track dept.id) {
+              <div class="dept-card">
+                <div class="dept-name">{{ dept.name }}</div>
+                <div class="dept-desc">{{ dept.description || 'Aucune description' }}</div>
+                <div class="dept-meta">
+                  <span>{{ getTeamsCountForDepartment(dept.id) }} équipe(s)</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- SECTION 3 : DOCUMENTS -->
+    <section id="section-docs" class="dashboard-section">
+      <div class="section-title-row">
+        <div class="section-heading">
+          <svg class="section-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <div>
+            <h2>Documents</h2>
+            <p class="section-subtitle">Espaces documentaires de l'entreprise</p>
+          </div>
+        </div>
+        <a routerLink="/documents" class="btn btn-primary btn-sm">
+          <span>Consulter les documents</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <div class="content-panel">
+        <div class="doc-overview-card">
+          <div class="doc-overview-info">
+            <h3>Espaces et dossiers documentaires</h3>
+            <p>En tant qu'administrateur, vous avez accès à l'ensemble des espaces par département et équipe pour superviser, créer des dossiers et gérer les fichiers déposés.</p>
+          </div>
+          <a routerLink="/documents" class="btn btn-outline">Accéder aux documents</a>
+        </div>
+      </div>
+    </section>
+  }
+</div>

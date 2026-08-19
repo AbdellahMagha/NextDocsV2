@@ -1,0 +1,506 @@
+<div class="documents-page">
+  <!-- En-tête de la page -->
+  <div class="page-top-header">
+    <div class="header-left">
+      <div class="view-title-group">
+        <h2>
+          @switch (currentView()) {
+            @case ('personal') { Mon espace personnel }
+            @case ('team') { {{ userRole() === 'ADMIN' ? 'Tous les documents' : "Espace de l'équipe" }} }
+            @case ('shared') { Partagés avec moi }
+            @case ('favorites') { Mes Favoris }
+            @case ('trash') { Corbeille }
+          }
+        </h2>
+        <p class="view-subtitle">
+          @switch (currentView()) {
+            @case ('personal') { Vos dossiers et documents privés }
+            @case ('team') { Documents partagés au sein de l'équipe }
+            @case ('shared') { Documents mis à votre disposition par des collaborateurs }
+            @case ('favorites') { Vos fichiers favoris pour un accès direct }
+            @case ('trash') { Éléments supprimés temporairement }
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <!-- Manager : Sélecteur d'équipe -->
+      @if (userRole() === 'MANAGER' && currentView() === 'team' && teams().length > 0) {
+        <div class="context-switcher">
+          <button class="nav-btn" (click)="previousTeam()" [disabled]="currentTeamIndex() === 0" aria-label="Équipe précédente">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          </button>
+          <div class="context-display">
+            <span class="context-name">{{ currentTeam()?.name || 'Sélectionnez une équipe' }}</span>
+            <span class="context-count">{{ currentTeamIndex() + 1 }} / {{ teams().length }}</span>
+          </div>
+          <button class="nav-btn" (click)="nextTeam()" [disabled]="currentTeamIndex() === teams().length - 1" aria-label="Équipe suivante">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      }
+
+      <!-- Admin : Département + Sélecteur d'équipe -->
+      @if (userRole() === 'ADMIN' && currentView() === 'team') {
+        <div class="admin-context">
+          <div class="context-switcher">
+            <button class="nav-btn" (click)="previousDepartment()" [disabled]="currentDepartmentIndex() === 0" aria-label="Département précédent">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="context-display">
+              <span class="context-name">{{ currentDepartment()?.name || 'Département' }}</span>
+              <span class="context-count">{{ currentDepartmentIndex() + 1 }} / {{ departments().length }}</span>
+            </div>
+            <button class="nav-btn" (click)="nextDepartment()" [disabled]="currentDepartmentIndex() === departments().length - 1" aria-label="Département suivant">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+          <select class="team-select" [value]="selectedAdminTeamId() || ''" (change)="onAdminTeamChange($event)">
+            @for (t of adminTeamsForCurrentDepartment(); track t.id) {
+              <option [value]="t.id">{{ t.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <!-- Boutons d'action (création/upload) pour les espaces actifs -->
+      @if (currentView() === 'personal' || currentView() === 'team') {
+        <button class="btn btn-outline" (click)="openCreateFolderModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            <line x1="12" y1="11" x2="12" y2="17"></line>
+            <line x1="9" y1="14" x2="15" y2="14"></line>
+          </svg>
+          <span>Nouveau dossier</span>
+        </button>
+        <button class="btn btn-primary" (click)="openUploadModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Uploader un document</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Messages d'information et d'erreur -->
+  @if (infoMessage()) {
+    <div class="info-banner">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="16" x2="12" y2="12"></line>
+        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+      </svg>
+      <span>{{ infoMessage() }}</span>
+    </div>
+  }
+  @if (pageError()) {
+    <div class="error-banner">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span>{{ pageError() }}</span>
+    </div>
+  }
+
+  <!-- Fil d'Ariane (Breadcrumbs) -->
+  <div class="breadcrumb-container">
+    <div class="breadcrumb">
+      <svg class="home-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      @for (item of breadcrumbPath(); track item.id; let last = $last) {
+        <span class="crumb-item" (click)="goToBreadcrumb($index)" [class.last]="last">{{ item.name }}</span>
+        @if (!last) {
+          <svg class="crumb-separator" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        }
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Chargement du contenu...</p>
+    </div>
+  } @else {
+    <div class="content-container">
+      <!-- SECTION DOSSIERS -->
+      @if (folders().length > 0) {
+        <div class="section-block">
+          <div class="section-label-row">
+            <h3 class="section-label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Dossiers ({{ folders().length }})</span>
+            </h3>
+          </div>
+
+          <div class="folder-grid">
+            @for (folder of folders(); track folder.id) {
+              <div class="folder-card" (click)="navigateToFolder(folder)">
+                <div class="folder-header-action" (click)="$event.stopPropagation()">
+                  <button class="folder-delete-btn" (click)="deleteFolder(folder, $event)" title="Supprimer le dossier">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                  </button>
+                </div>
+                <div class="folder-icon-box">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1a3c7a" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </div>
+                <div class="folder-info">
+                  <div class="folder-name">{{ folder.name }}</div>
+                  @if (folder.description) {
+                    <div class="folder-desc">{{ folder.description }}</div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- SECTION DOCUMENTS -->
+      @if (documents().length > 0) {
+        <div class="section-block">
+          <div class="section-label-row">
+            <h3 class="section-label">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>
+                @switch (currentView()) {
+                  @case ('shared') { Documents partagés avec moi ({{ documents().length }}) }
+                  @case ('favorites') { Mes Favoris ({{ documents().length }}) }
+                  @case ('trash') { Corbeille ({{ documents().length }}) }
+                  @default { Documents ({{ documents().length }}) }
+                }
+              </span>
+            </h3>
+          </div>
+
+          <div class="document-grid">
+            @for (doc of documents(); track doc.id) {
+              <div class="doc-card" (click)="downloadDocument(doc, $event)">
+                <!-- Format badge / Icon -->
+                <div class="doc-icon-badge" [style.background-color]="getFileTypeColor(doc.fileType) + '15'" [style.color]="getFileTypeColor(doc.fileType)">
+                  <span class="file-ext-label">{{ getFileExtension(doc.originalFileName) }}</span>
+                </div>
+
+                <!-- Métadonnées du document -->
+                <div class="doc-content">
+                  <div class="doc-title" [title]="doc.title">{{ doc.title }}</div>
+                  <div class="doc-filename" [title]="doc.originalFileName">{{ doc.originalFileName }}</div>
+                  <div class="doc-meta-row">
+                    <span class="file-size-tag">{{ formatFileSize(doc.fileSize) }}</span>
+                    @if (doc.categoryName) {
+                      <span class="category-badge">{{ doc.categoryName }}</span>
+                    }
+                    @if (currentView() === 'shared' && doc.createdByName) {
+                      <span class="shared-by-tag">Partagé par : {{ doc.createdByName }}</span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Actions sur le document -->
+                <div class="doc-actions" (click)="$event.stopPropagation()">
+                  @if (currentView() === 'trash') {
+                    <!-- Restaurer -->
+                    <button class="doc-action-btn restore-btn" (click)="restoreDocument(doc, $event)" title="Restaurer le document">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                      </svg>
+                    </button>
+                    <!-- Supprimer définitivement -->
+                    <button class="doc-action-btn perm-delete-btn" (click)="deleteDocumentPermanently(doc, $event)" title="Supprimer définitivement">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
+                    </button>
+                  } @else {
+                    <!-- Favori ⭐ (SVG) -->
+                    <button class="doc-action-btn favorite-btn" [class.is-fav]="doc.favorite" (click)="toggleFavorite(doc, $event)" [title]="doc.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'">
+                      <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="doc.favorite ? '#eab308' : 'none'" [attr.stroke]="doc.favorite ? '#ca8a04' : 'currentColor'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                      </svg>
+                    </button>
+
+                    <!-- Partager -->
+                    <button class="doc-action-btn share-btn" (click)="openShareModal(doc, $event)" title="Partager avec des collaborateurs">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                      </svg>
+                    </button>
+
+                    <!-- Télécharger -->
+                    <button class="doc-action-btn download-btn" (click)="downloadDocument(doc, $event)" title="Télécharger">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                      </svg>
+                    </button>
+
+                    <!-- Mettre à la corbeille -->
+                    <button class="doc-action-btn delete-btn" (click)="deleteDocument(doc, $event)" title="Mettre à la corbeille">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- État vide -->
+      @if (folders().length === 0 && documents().length === 0 && !loading()) {
+        <div class="empty-state-card">
+          <div class="empty-state-icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          @switch (currentView()) {
+            @case ('trash') {
+              <div class="empty-title">La corbeille est vide</div>
+              <div class="empty-desc">Les éléments que vous supprimez apparaîtront ici.</div>
+            }
+            @case ('shared') {
+              <div class="empty-title">Aucun document partagé avec vous</div>
+              <div class="empty-desc">Les documents partagés par vos collaborateurs s'afficheront ici.</div>
+            }
+            @case ('favorites') {
+              <div class="empty-title">Aucun document dans vos favoris</div>
+              <div class="empty-desc">Cliquez sur l'icône étoile pour ajouter un document à vos favoris.</div>
+            }
+            @default {
+              <div class="empty-title">Ce dossier est vide</div>
+              <div class="empty-desc">Créez un nouveau sous-dossier ou uploadez un document pour commencer.</div>
+              <div class="empty-actions">
+                <button class="btn btn-outline" (click)="openCreateFolderModal()">Nouveau dossier</button>
+                <button class="btn btn-primary" (click)="openUploadModal()">Uploader un document</button>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- MODALE CRÉATION DE DOSSIER -->
+@if (showFolderModal()) {
+  <div class="modal-overlay" (click)="closeFolderModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Créer un nouveau dossier</h3>
+        <button class="close-btn" (click)="closeFolderModal()" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        @if (folderModalError()) {
+          <div class="form-error-banner">{{ folderModalError() }}</div>
+        }
+        <div class="form-group">
+          <label>Nom du dossier <span class="required-star">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="newFolderName" placeholder="Ex: Contrats 2026" />
+          @if (folderValidationErrors()['name']) {
+            <span class="field-error">{{ folderValidationErrors()['name'] }}</span>
+          }
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" class="form-control" [(ngModel)]="newFolderDesc" placeholder="Description optionnelle..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeFolderModal()">Annuler</button>
+        <button class="btn btn-primary" (click)="confirmCreateFolder()" [disabled]="!newFolderName.trim()">Créer le dossier</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODALE UPLOAD DE DOCUMENT -->
+@if (showUploadModal()) {
+  <div class="modal-overlay" (click)="closeUploadModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Uploader un document</h3>
+        <button class="close-btn" (click)="closeUploadModal()" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        @if (uploadModalError()) {
+          <div class="form-error-banner">{{ uploadModalError() }}</div>
+        }
+
+        @if (!currentFolderId()) {
+          <div class="form-group">
+            <label>Dossier de destination <span class="required-star">*</span></label>
+            @if (folders().length > 0) {
+              <select class="form-control" [ngModel]="selectedUploadFolderId()" (ngModelChange)="selectedUploadFolderId.set($event)">
+                @for (f of folders(); track f.id) {
+                  <option [value]="f.id">{{ f.name }}</option>
+                }
+              </select>
+            } @else {
+              <div class="form-warning">Aucun dossier disponible à la racine. Veuillez d'abord créer un dossier.</div>
+            }
+            @if (uploadValidationErrors()['folderId']) {
+              <span class="field-error">{{ uploadValidationErrors()['folderId'] }}</span>
+            }
+          </div>
+        }
+
+        <div class="form-group">
+          <label>Sélectionner un fichier <span class="required-star">*</span></label>
+          <input type="file" class="form-control file-input" (change)="onFileSelected($event)" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.zip" />
+          @if (uploadValidationErrors()['file']) {
+            <span class="field-error">{{ uploadValidationErrors()['file'] }}</span>
+          }
+        </div>
+        <div class="form-group">
+          <label>Titre du document <span class="required-star">*</span></label>
+          <input type="text" class="form-control" [(ngModel)]="uploadTitle" placeholder="Titre du document..." />
+          @if (uploadValidationErrors()['title']) {
+            <span class="field-error">{{ uploadValidationErrors()['title'] }}</span>
+          }
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" class="form-control" [(ngModel)]="uploadDesc" placeholder="Description optionnelle..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" (click)="closeUploadModal()">Annuler</button>
+        <button class="btn btn-primary" (click)="confirmUploadDocument()" [disabled]="!selectedFile || !uploadTitle.trim() || (!currentFolderId() && !selectedUploadFolderId())">
+          Uploader
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODALE PARTAGE DE DOCUMENT -->
+@if (showShareModal()) {
+  <div class="modal-overlay" (click)="closeShareModal()">
+    <div class="modal-card modal-card-share" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Partager "{{ shareDocTarget()?.title }}"</h3>
+        <button class="close-btn" (click)="closeShareModal()" aria-label="Fermer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        @if (shareModalError()) {
+          <div class="form-error-banner">{{ shareModalError() }}</div>
+        }
+        @if (shareModalSuccess()) {
+          <div class="form-success-banner">{{ shareModalSuccess() }}</div>
+        }
+
+        <p class="share-description-text">
+          Sélectionnez les collaborateurs autorisés à consulter ce document :
+        </p>
+
+        <div class="form-group">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              class="form-control search-field"
+              [ngModel]="shareSearchQuery()"
+              (ngModelChange)="shareSearchQuery.set($event)"
+              placeholder="Rechercher par nom, email ou équipe..."
+            />
+          </div>
+        </div>
+
+        @if (shareLoading()) {
+          <div class="loading-state-sm">
+            <div class="spinner-sm"></div>
+            <span>Chargement des collaborateurs...</span>
+          </div>
+        } @else {
+          <div class="users-share-list">
+            @for (user of filteredEmployees(); track user.id) {
+              <div
+                class="user-share-item"
+                [class.selected]="selectedShareUserIds().has(user.id)"
+                (click)="toggleUserShare(user.id)"
+              >
+                <input
+                  type="checkbox"
+                  class="user-checkbox"
+                  [checked]="selectedShareUserIds().has(user.id)"
+                  (click)="$event.stopPropagation(); toggleUserShare(user.id)"
+                />
+                <div class="user-avatar-sm">
+                  {{ user.firstName ? user.firstName.charAt(0).toUpperCase() : 'U' }}
+                </div>
+                <div class="user-info-meta">
+                  <div class="user-fullname">{{ user.firstName }} {{ user.lastName }}</div>
+                  <div class="user-email">{{ user.email }}</div>
+                </div>
+                @if (user.teamName) {
+                  <span class="user-team-badge">{{ user.teamName }}</span>
+                }
+              </div>
+            } @empty {
+              <div class="empty-users">Aucun collaborateur trouvé.</div>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <div class="selected-counter">
+          {{ selectedShareUserIds().size }} sélectionné(s)
+        </div>
+        <div class="modal-actions-group">
+          <button class="btn btn-secondary" (click)="closeShareModal()" [disabled]="shareSaving()">Annuler</button>
+          <button class="btn btn-primary" (click)="confirmShare()" [disabled]="shareSaving()">
+            {{ shareSaving() ? 'Enregistrement...' : 'Enregistrer le partage' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

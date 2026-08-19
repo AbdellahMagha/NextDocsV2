@@ -1,0 +1,82 @@
+<div class="org-container">
+  <!-- HEADER -->
+  <div class="header">
+    <h2>Organisation</h2>
+    <button class="btn btn-primary" (click)="openCreateDept()">+ Ajouter un département</button>
+  </div>
+
+  <!-- FORMULAIRE DÉPARTEMENT -->
+  @if (showDeptModal()) {
+    <div class="form-card">
+      <h3>{{ editingDept() ? 'Modifier' : 'Ajouter' }} un département</h3>
+      <form [formGroup]="deptForm" (ngSubmit)="saveDepartment()">
+        <div class="form-group">
+          <label>Nom *</label>
+          <input type="text" formControlName="name" placeholder="Nom du département" />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <input type="text" formControlName="description" placeholder="Description" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success" [disabled]="deptForm.invalid">Enregistrer</button>
+          <button type="button" class="btn btn-secondary" (click)="showDeptModal.set(false)">Annuler</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- LISTE DES DÉPARTEMENTS -->
+  @if (loading()) {
+    <div class="loading">Chargement...</div>
+  }
+
+  @for (dept of departments(); track dept.id) {
+    <!-- Accordéon correctement synchronisé -->
+    <app-accordion
+      [title]="dept.name"
+      [badge]="(dept.teams?.length || 0) + ' équipes'"
+      [expanded]="isExpanded(dept.id)"
+      (toggle)="toggleDepartment(dept.id)"
+    >
+      <div actions>
+        <button class="btn-icon" (click)="editDepartment(dept)">✏️</button>
+        <button class="btn-icon" (click)="deleteDepartment(dept.id)">🗑️</button>
+      </div>
+
+      @if (dept.description) {
+        <div class="dept-description">{{ dept.description }}</div>
+      }
+
+      <div class="team-list">
+        @for (team of getTeamsForDepartment(dept.id); track team.id) {
+          <div class="team-item">
+            <div class="team-info">
+              <span class="team-name">{{ team.name }}</span>
+              <span class="team-manager">👤 {{ getManagerName(team) }}</span>
+              <span class="team-members">👥 {{ getMemberCount(team) }} membres</span>
+            </div>
+            <div class="team-actions">
+              <button class="btn btn-sm btn-outline" (click)="openMemberModal(team.id)">Gérer</button>
+              <button class="btn-icon" (click)="deleteTeam(team)">🗑️</button>
+            </div>
+          </div>
+        }
+        <button class="btn btn-outline btn-sm" (click)="openCreateTeamModal(dept)">+ Ajouter une équipe</button>
+      </div>
+    </app-accordion>
+  }
+
+  @if (departments().length === 0 && !loading()) {
+    <div class="empty-state">Aucun département. Créez-en un !</div>
+  }
+</div>
+
+<!-- MODALE DE GESTION DES MEMBRES -->
+@if (showMemberModal() && selectedTeamId()) {
+  <app-team-member-modal
+    [teamId]="selectedTeamId()!"
+    (close)="closeMemberModal()"
+    (refresh)="loadDepartments()"
+  />
+}
